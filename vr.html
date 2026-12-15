@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>SK Vision VR</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#f4f7ff;font:16px/1.45 system-ui,sans-serif;overflow:hidden}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#intro h1{margin:0;font-size:30px}#intro h1 span{color:#5ee0ff}
+#intro p{margin:0;max-width:34em;color:#c3cce0}
+#go{font:600 20px/1 system-ui;min-height:58px;padding:0 34px;border:0;border-radius:999px;background:#5ee0ff;color:#001018}
+#st{min-height:22px;color:#9fe9ff;font-size:15px}
+#eyes{position:fixed;inset:0;display:none}
+#eyes iframe{position:absolute;top:0;height:100%;width:50%;border:0;background:#000}
+#eyeL{left:0}#eyeR{left:50%}
+#bar{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:9;display:none}
+#bar button{font:600 13px system-ui;padding:6px 14px;border-radius:999px;border:1px solid #555;background:rgba(0,0,0,.6);color:#fff}
+</style>
+</head>
+<body>
+<div id="intro">
+  <h1>SK <span>Vision</span> VR</h1>
+  <p>Experimental split-screen mode for a Cardboard-style phone headset. Put your phone in landscape, tap the button, allow camera access, then slide the phone into the headset.</p>
+  <button id="go">Enter VR</button>
+  <div id="st"></div>
+</div>
+<div id="eyes"><iframe id="eyeL" allow="camera *; microphone *; accelerometer *; gyroscope *; magnetometer *; geolocation *; autoplay *; fullscreen *; encrypted-media *"></iframe><iframe id="eyeR" allow="camera *; microphone *; accelerometer *; gyroscope *; magnetometer *; geolocation *; autoplay *; fullscreen *; encrypted-media *"></iframe></div>
+<div id="bar"><button id="exit">Exit VR</button></div>
+<script>
+const $ = s => document.querySelector(s), st = t => $('#st').textContent = t;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const loaded = f => new Promise(r => { f.onload = () => r(); });
+async function started(f, ms){          // wait until that eye's Start overlay is gone
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms){
+    try { if (!f.contentDocument.querySelector('#start')) return true; } catch {}
+    await wait(300);
+  }
+  return false;
+}
+$('#go').addEventListener('click', async () => {
+  $('#go').disabled = true;
+  try { await document.documentElement.requestFullscreen(); } catch {}
+  try { await screen.orientation.lock('landscape'); } catch {}
+  const L = $('#eyeL'), R = $('#eyeR');
+  $('#intro').style.display = 'none'; $('#eyes').style.display = 'block'; $('#bar').style.display = 'block';
+  const base = location.href.replace(/[^\/]*$/, '') + 'index.html';
+  L.src = base + '?eye=0'; await loaded(L);
+  try { L.contentDocument.querySelector('#go').click(); } catch {}
+  await started(L, 60000);              // left eye: camera + hand tracking first
+  R.src = base + '?eye=1'; await loaded(R);
+  try { R.contentDocument.querySelector('#go').click(); } catch {}
+});
+$('#exit').addEventListener('click', () => { try { document.exitFullscreen(); } catch {} location.reload(); });
+</script>
+</body>
+</html>
